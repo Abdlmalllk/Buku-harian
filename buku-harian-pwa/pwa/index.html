@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buku Harian — Kebiasaan &amp; Pendapatan</title>
+<meta name="description" content="Tracker kebiasaan harian dan pendapatan bergaya buku ledger">
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#20342e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Buku Harian">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  :root{
+    --ink:#1c2b26;
+    --ink-soft:#3f5148;
+    --paper:#f2ecdd;
+    --paper-line:#d8cdb0;
+    --navy:#20342e;
+    --navy-2:#182420;
+    --gold:#b98a3a;
+    --gold-soft:#e6c589;
+    --green:#3c6b52;
+    --green-soft:#a9c8b3;
+    --red:#8b4a3a;
+  }
+  body{
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    background:var(--navy);
+    min-height:100vh;
+    min-height:100dvh;
+    padding:28px 16px 60px;
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+
+  .masthead{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    margin-bottom:18px;padding:0 4px;
+  }
+  .masthead h1{
+    font-family:'Fraunces',serif;font-weight:700;font-size:28px;
+    color:var(--paper);margin:0;letter-spacing:0.3px;
+  }
+  .masthead .sub{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    color:var(--gold-soft);margin-top:4px;
+  }
+  .balance-ticker{
+    font-family:'IBM Plex Mono',monospace;
+    text-align:right;color:var(--paper);
+  }
+  .balance-ticker .label{font-size:11px;color:var(--green-soft);letter-spacing:1px;text-transform:uppercase;}
+  .balance-ticker .amt{font-size:22px;font-weight:600;color:var(--gold-soft);}
+
+  .page{
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.35);
+    padding:26px 26px 10px;
+    background-image:repeating-linear-gradient(
+      to bottom,
+      transparent, transparent 37px,
+      var(--paper-line) 38px
+    );
+  }
+  .page-top{
+    display:flex;justify-content:space-between;align-items:center;
+    padding-bottom:10px;margin-bottom:6px;
+  }
+  .day-nav{display:flex;align-items:center;gap:10px;}
+  .day-nav button{
+    background:none;border:1px solid var(--ink-soft);color:var(--ink-soft);
+    border-radius:3px;width:26px;height:26px;cursor:pointer;font-size:14px;
+    line-height:1;
+  }
+  .day-nav button:hover{background:var(--ink-soft);color:var(--paper);}
+  .day-label{font-family:'Fraunces',serif;font-weight:600;font-size:17px;}
+  .day-label .today-tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;
+    background:var(--green);color:var(--paper);padding:2px 6px;border-radius:2px;
+    margin-left:8px;vertical-align:middle;
+  }
+
+  section.block{margin-bottom:22px;}
+  .block-head{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-bottom:8px;
+  }
+  .block-head h2{
+    font-family:'Fraunces',serif;font-size:15px;font-weight:600;
+    text-transform:uppercase;letter-spacing:1.2px;color:var(--ink-soft);
+    margin:0;
+  }
+  .block-head .count{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);
+  }
+
+  .habit-row{
+    display:flex;align-items:center;gap:12px;padding:6px 2px;
+  }
+  .habit-check{
+    width:22px;height:22px;border-radius:50%;
+    border:2px solid var(--green);flex-shrink:0;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:transparent;transition:background .15s;
+  }
+  .habit-check.done{background:var(--green);}
+  .habit-check.done::after{content:'✓';color:var(--paper);font-size:12px;font-weight:700;}
+  .habit-name{flex:1;font-size:14.5px;}
+  .habit-streak{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--gold);
+    white-space:nowrap;
+  }
+  .habit-dots{display:flex;gap:3px;margin-right:2px;}
+  .habit-dot{width:7px;height:7px;border-radius:50%;background:var(--paper-line);}
+  .habit-dot.on{background:var(--green);}
+  .habit-remove{
+    background:none;border:none;color:var(--red);cursor:pointer;font-size:13px;
+    opacity:0.55;padding:2px 4px;
+  }
+  .habit-remove:hover{opacity:1;}
+
+  .add-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .add-row input, .add-row select{
+    font-family:'Inter',sans-serif;font-size:13.5px;
+    border:1px solid var(--paper-line);background:#fff9ec;
+    border-radius:3px;padding:7px 9px;color:var(--ink);
+  }
+  .add-row input[type=text]{flex:1;min-width:140px;}
+  .add-row input[type=number]{width:110px;}
+  .add-row input[type=date]{width:135px;}
+  .add-btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13px;
+    background:var(--green);color:var(--paper);border:none;
+    border-radius:3px;padding:7px 14px;cursor:pointer;
+  }
+  .add-btn:hover{background:#2f5642;}
+  .add-btn.gold{background:var(--gold);}
+  .add-btn.gold:hover{background:#a17632;}
+
+  .income-row{
+    display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:13.5px;
+  }
+  .income-date{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);width:78px;flex-shrink:0;}
+  .income-source{flex:1;}
+  .income-amt{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--green);}
+  .income-remove{background:none;border:none;color:var(--red);cursor:pointer;opacity:0.55;font-size:13px;}
+  .income-remove:hover{opacity:1;}
+
+  .empty-note{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);
+    opacity:0.7;padding:8px 2px;
+  }
+  .month-total{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-soft);
+  }
+  .month-total b{color:var(--green);}
+
+  .install-hint{
+    max-width:820px;margin:0 auto 14px;padding:10px 14px;
+    background:rgba(230,197,137,0.12);border:1px solid var(--gold-soft);
+    border-radius:4px;color:var(--gold-soft);
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    display:none;
+  }
+  .install-hint.show{display:block;}
+  .install-hint button{
+    background:var(--gold);border:none;color:var(--navy-2);
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12px;
+    padding:4px 10px;border-radius:3px;cursor:pointer;margin-left:8px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="wrap">
+    <div class="install-hint" id="install-hint">
+      Pasang aplikasi ini di layar utama HP-mu<button id="install-btn">Pasang</button>
+    </div>
+    <div class="masthead">
+      <div>
+        <h1>Buku Harian</h1>
+        <div class="sub">kebiasaan &amp; pendapatan</div>
+      </div>
+      <div class="balance-ticker">
+        <div class="label">Saldo bulan ini</div>
+        <div class="amt" id="month-balance">Rp 0</div>
+      </div>
+    </div>
+    <div class="page">
+      <div class="page-top">
+        <div class="day-nav">
+          <button id="prev-day">‹</button>
+          <span class="day-label" id="day-label"></span>
+          <button id="next-day">›</button>
+        </div>
+      </div>
+
+      <section class="block">
+        <div class="block-head">
+          <h2>Kebiasaan hari ini</h2>
+          <span class="count" id="habit-count"></span>
+        </div>
+        <div id="habit-list"></div>
+        <div class="add-row">
+          <input type="text" id="new-habit" placeholder="Kebiasaan baru, mis. Olahraga pagi">
+          <button class="add-btn" id="add-habit-btn">Tambah</button>
+        </div>
+      </section>
+
+      <section class="block">
+        <div class="block-head">
+          <h2>Pendapatan</h2>
+          <span class="month-total" id="income-total"></span>
+        </div>
+        <div id="income-list"></div>
+        <div class="add-row">
+          <input type="date" id="new-income-date">
+          <input type="text" id="new-income-source" placeholder="Sumber, mis. Freelance">
+          <input type="number" id="new-income-amount" placeholder="Jumlah (Rp)">
+          <button class="add-btn gold" id="add-income-btn">Catat</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const fmtRupiah = n => 'Rp ' + Number(n||0).toLocaleString('id-ID');
+  const dateKey = d => {
+    const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+    return y + '-' + m + '-' + day;
+  };
+  const dayNames = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  const STORAGE_KEY = 'buku-harian-ledger-state';
+
+  let state = { habits: [], logs: {}, income: [] };
+  let currentDate = new Date();
+  currentDate.setHours(0,0,0,0);
+  let saveTimer = null;
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        state.habits = parsed.habits || [];
+        state.logs = parsed.logs || {};
+        state.income = parsed.income || [];
+      }
+    }catch(e){
+      console.error('Gagal memuat data tersimpan', e);
+    }
+    render();
+  }
+
+  function saveState(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }catch(e){
+        console.error('Gagal menyimpan data', e);
+      }
+    }, 200);
+  }
+
+  function last7Dates(fromDate){
+    const arr = [];
+    for(let i=6;i>=0;i--){
+      const d = new Date(fromDate);
+      d.setDate(d.getDate()-i);
+      arr.push(d);
+    }
+    return arr;
+  }
+
+  function computeStreak(habitId){
+    let streak = 0;
+    let d = new Date(currentDate);
+    while(true){
+      const k = dateKey(d);
+      if(state.logs[k] && state.logs[k][habitId]){
+        streak++;
+        d.setDate(d.getDate()-1);
+      } else break;
+    }
+    return streak;
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function renderHabits(){
+    const key = dateKey(currentDate);
+    const list = document.getElementById('habit-list');
+    document.getElementById('habit-count').textContent = state.habits.length + ' terdaftar';
+    if(state.habits.length === 0){
+      list.innerHTML = '<div class="empty-note">Belum ada kebiasaan. Tambahkan satu di bawah.</div>';
+      return;
+    }
+    const days = last7Dates(currentDate);
+    list.innerHTML = state.habits.map(h => {
+      const done = !!(state.logs[key] && state.logs[key][h.id]);
+      const streak = computeStreak(h.id);
+      const dots = days.map(d => {
+        const dk = dateKey(d);
+        const on = !!(state.logs[dk] && state.logs[dk][h.id]);
+        return '<span class="habit-dot ' + (on ? 'on' : '') + '"></span>';
+      }).join('');
+      return '<div class="habit-row" data-id="' + h.id + '">' +
+        '<div class="habit-check ' + (done ? 'done' : '') + '" data-toggle="' + h.id + '"></div>' +
+        '<div class="habit-name">' + escapeHtml(h.name) + '</div>' +
+        '<div class="habit-dots">' + dots + '</div>' +
+        '<div class="habit-streak">' + (streak > 0 ? streak + '× beruntun' : '') + '</div>' +
+        '<button class="habit-remove" data-remove="' + h.id + '">✕</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderIncome(){
+    const list = document.getElementById('income-list');
+    const y = currentDate.getFullYear(), m = currentDate.getMonth();
+    const monthEntries = state.income.filter(e => {
+      const d = new Date(e.date);
+      return d.getFullYear() === y && d.getMonth() === m;
+    }).sort((a,b) => new Date(b.date) - new Date(a.date));
+
+    const monthTotal = monthEntries.reduce((s,e) => s + Number(e.amount), 0);
+    document.getElementById('income-total').innerHTML = 'Total: <b>' + fmtRupiah(monthTotal) + '</b>';
+    document.getElementById('month-balance').textContent = fmtRupiah(monthTotal);
+
+    if(monthEntries.length === 0){
+      list.innerHTML = '<div class="empty-note">Belum ada pendapatan bulan ini.</div>';
+      return;
+    }
+    list.innerHTML = monthEntries.map(e => {
+      const d = new Date(e.date);
+      const short = d.getDate() + ' ' + monthNames[d.getMonth()].slice(0,3);
+      return '<div class="income-row" data-id="' + e.id + '">' +
+        '<div class="income-date">' + short + '</div>' +
+        '<div class="income-source">' + escapeHtml(e.source) + '</div>' +
+        '<div class="income-amt">' + fmtRupiah(e.amount) + '</div>' +
+        '<button class="income-remove" data-remove-income="' + e.id + '">✕</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderDayLabel(){
+    const today = new Date(); today.setHours(0,0,0,0);
+    const isToday = dateKey(today) === dateKey(currentDate);
+    const label = dayNames[currentDate.getDay()] + ', ' + currentDate.getDate() + ' ' + monthNames[currentDate.getMonth()] + ' ' + currentDate.getFullYear();
+    document.getElementById('day-label').innerHTML = label + (isToday ? '<span class="today-tag">HARI INI</span>' : '');
+  }
+
+  function render(){
+    renderDayLabel();
+    renderHabits();
+    renderIncome();
+    const dateInput = document.getElementById('new-income-date');
+    if(!dateInput.value) dateInput.value = dateKey(new Date());
+  }
+
+  document.body.addEventListener('click', (e) => {
+    const toggleId = e.target.getAttribute('data-toggle');
+    if(toggleId){
+      const key = dateKey(currentDate);
+      if(!state.logs[key]) state.logs[key] = {};
+      state.logs[key][toggleId] = !state.logs[key][toggleId];
+      saveState();
+      renderHabits();
+      return;
+    }
+    const removeId = e.target.getAttribute('data-remove');
+    if(removeId){
+      state.habits = state.habits.filter(h => h.id !== removeId);
+      saveState();
+      renderHabits();
+      return;
+    }
+    const removeIncomeId = e.target.getAttribute('data-remove-income');
+    if(removeIncomeId){
+      state.income = state.income.filter(i => i.id !== removeIncomeId);
+      saveState();
+      renderIncome();
+      return;
+    }
+  });
+
+  document.getElementById('prev-day').addEventListener('click', () => {
+    currentDate.setDate(currentDate.getDate()-1);
+    render();
+  });
+  document.getElementById('next-day').addEventListener('click', () => {
+    currentDate.setDate(currentDate.getDate()+1);
+    render();
+  });
+
+  document.getElementById('add-habit-btn').addEventListener('click', addHabit);
+  document.getElementById('new-habit').addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') addHabit();
+  });
+  function addHabit(){
+    const input = document.getElementById('new-habit');
+    const name = input.value.trim();
+    if(!name) return;
+    state.habits.push({ id: uid(), name });
+    input.value = '';
+    saveState();
+    renderHabits();
+  }
+
+  document.getElementById('add-income-btn').addEventListener('click', addIncome);
+  function addIncome(){
+    const dateEl = document.getElementById('new-income-date');
+    const sourceEl = document.getElementById('new-income-source');
+    const amountEl = document.getElementById('new-income-amount');
+    const date = dateEl.value || dateKey(new Date());
+    const source = sourceEl.value.trim() || 'Tanpa keterangan';
+    const amount = parseFloat(amountEl.value);
+    if(!amount || amount <= 0) return;
+    state.income.push({ id: uid(), date, source, amount });
+    sourceEl.value = '';
+    amountEl.value = '';
+    saveState();
+    renderIncome();
+  }
+
+  loadState();
+
+  // --- PWA install prompt (Android/Chrome) ---
+  let deferredPrompt = null;
+  const installHint = document.getElementById('install-hint');
+  const installBtn = document.getElementById('install-btn');
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installHint.classList.add('show');
+  });
+  installBtn && installBtn.addEventListener('click', async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installHint.classList.remove('show');
+  });
+  window.addEventListener('appinstalled', () => {
+    installHint.classList.remove('show');
+  });
+
+  // --- Service worker registration (offline support + installability) ---
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(err => {
+        console.error('Registrasi service worker gagal', err);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
